@@ -1,0 +1,1112 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Petualangan Benua - Game Edukasi IPS SD Kelas 6</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js untuk Efek Suara -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Canvas Confetti untuk Efek Perayaan -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- Google Fonts: Fredoka & Nunito -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Custom Styling untuk Nuansa Game Edukatif Anak SD */
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        h1, h2, h3, .font-game {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        /* Animasi Awan Mengambang */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        /* Styling Tombol ala Game 3D */
+        .btn-game {
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.2);
+        }
+        .btn-game:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.2);
+        }
+
+        /* Styling Peta SVG Interaktif */
+        .continent-path {
+            transition: all 0.3s ease;
+            cursor: pointer;
+            stroke: #ffffff;
+            stroke-width: 2;
+        }
+        .continent-path:hover {
+            filter: brightness(1.15);
+            transform: scale(1.01);
+            transform-origin: center;
+        }
+        .continent-active {
+            stroke: #fef08a;
+            stroke-width: 4;
+            filter: drop-shadow(0 0 10px rgba(254, 240, 138, 0.8));
+        }
+
+        /* Kustom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #e0f2fe;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #0284c7;
+            border-radius: 10px;
+        }
+
+        /* Styling Khusus Cetak Sertifikat */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #certificate-modal, #certificate-modal * {
+                visibility: visible;
+            }
+            #certificate-modal {
+                position: fixed;
+                left: 0;
+                top: 0;
+                width: 100%;
+                height: 100%;
+                background: white !important;
+                padding: 0 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-2 sm:p-4 text-slate-800">
+
+    <!-- Container Utama Game -->
+    <div id="game-container" class="w-full max-w-5xl bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border-4 border-sky-200 overflow-hidden flex flex-col min-h-[85vh]">
+        
+        <!-- Header / Navbar Game -->
+        <header class="bg-gradient-to-r from-sky-500 to-blue-600 text-white p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2 shadow-md">
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="bg-yellow-400 text-blue-900 p-2 rounded-2xl shadow-inner text-xl sm:text-2xl">
+                    🌍
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-2xl font-bold tracking-wide leading-tight">Petualangan Benua</h1>
+                    <p class="text-xs sm:text-sm text-sky-100 font-semibold">IPS Kelas 6 SD • Mengenal Dunia</p>
+                </div>
+            </div>
+
+            <!-- Indikator Skor & Kontrol Suara -->
+            <div class="flex items-center gap-2 sm:gap-4">
+                <div id="player-badge" class="hidden bg-white/20 text-white px-3 py-1 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-1.5">
+                    <span>🧑‍🎓</span>
+                    <span id="player-name-display">Penjelajah</span>
+                </div>
+                <div id="score-badge" class="hidden bg-yellow-400 text-blue-950 px-3 py-1.5 rounded-2xl font-bold text-sm sm:text-base flex items-center gap-1.5 shadow">
+                    <span>⭐</span>
+                    <span id="score-display">0</span>
+                </div>
+                <button id="btn-sound" onclick="toggleSound()" class="bg-white/20 hover:bg-white/30 p-2 rounded-xl text-white transition" title="Suara On/Off">
+                    🔊
+                </button>
+                <button id="btn-home" onclick="confirmGoHome()" class="hidden bg-rose-500 hover:bg-rose-600 text-white px-3 py-1.5 rounded-xl font-bold text-xs sm:text-sm btn-game">
+                    🏠 Menu
+                </button>
+            </div>
+        </header>
+
+        <!-- AREA KONTEN DINAMIS -->
+        <main class="flex-1 flex flex-col justify-between p-4 sm:p-6 relative">
+
+            <!-- 1. LAYAR MENU UTAMA -->
+            <section id="menu-screen" class="flex-1 flex flex-col items-center justify-center text-center py-2">
+                <div class="text-5xl sm:text-6xl mb-2 animate-float">🧭🗺️</div>
+                <h2 class="text-3xl sm:text-5xl font-bold text-blue-700 mb-2">Jelajahi 6 Benua!</h2>
+                <p class="text-slate-600 max-w-xl text-sm sm:text-base mb-5 font-medium">
+                    Halo Penjelajah Cilik! Masukkan namamu terlebih dahulu, lalu pilih misi petualangan untuk menguasai materi IPS Kelas 6 tentang 6 Benua di Dunia.
+                </p>
+
+                <!-- Input Nama Siswa (Untuk Sertifikat & Skor) -->
+                <div class="w-full max-w-md mb-6 bg-sky-50 p-3.5 rounded-2xl border-2 border-sky-200 shadow-inner">
+                    <label for="student-name-input" class="block text-xs font-extrabold text-sky-800 uppercase tracking-wider mb-1.5">
+                        ✍️ Nama Penjelajah / Siswa Kelas 6:
+                    </label>
+                    <input type="text" id="student-name-input" maxlength="28" placeholder="Ketik namamu di sini... (Contoh: Budi Santoso)" 
+                        class="w-full px-4 py-2.5 rounded-xl border-2 border-sky-300 focus:border-blue-500 focus:outline-none font-bold text-center text-slate-800 bg-white text-sm sm:text-base"
+                        oninput="savePlayerName(this.value)">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 w-full max-w-3xl">
+                    <!-- Tombol Mode 1: Belajar Peta -->
+                    <button onclick="startExploreMode()" class="btn-game bg-gradient-to-b from-emerald-400 to-emerald-600 hover:from-emerald-500 hover:to-emerald-700 text-white p-4 sm:p-5 rounded-3xl flex flex-col items-center gap-1.5 border-2 border-emerald-300">
+                        <span class="text-3xl sm:text-4xl">🔍</span>
+                        <span class="font-game text-lg sm:text-xl font-bold">1. Jelajah Peta</span>
+                        <span class="text-xs text-emerald-100">Pelajari materi & fakta 6 benua</span>
+                    </button>
+
+                    <!-- Tombol Mode 2: Misi Radar Peta (Mini-Game Interaktif) -->
+                    <button onclick="startMapGameMode()" class="btn-game bg-gradient-to-b from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 text-white p-4 sm:p-5 rounded-3xl flex flex-col items-center gap-1.5 border-2 border-purple-300">
+                        <span class="text-3xl sm:text-4xl">🎯</span>
+                        <span class="font-game text-lg sm:text-xl font-bold">2. Cari di Peta</span>
+                        <span class="text-xs text-purple-100">Tebak lokasi benua di peta dunia</span>
+                    </button>
+
+                    <!-- Tombol Mode 3: Kuis Evaluasi -->
+                    <button onclick="startQuizMode()" class="btn-game bg-gradient-to-b from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 text-white p-4 sm:p-5 rounded-3xl flex flex-col items-center gap-1.5 border-2 border-amber-200">
+                        <span class="text-3xl sm:text-4xl">🏆</span>
+                        <span class="font-game text-lg sm:text-xl font-bold">3. Ujian Kuis</span>
+                        <span class="text-xs text-amber-100">10 soal IPS & cetak sertifikat!</span>
+                    </button>
+                </div>
+
+                <!-- Ringkasan Cepat 6 Benua -->
+                <div class="mt-6 bg-slate-50 border-2 border-slate-200 rounded-2xl p-3.5 max-w-3xl w-full">
+                    <p class="text-xs font-bold text-slate-600 mb-2">📚 Urutan Luas 6 Benua dari Terbesar ke Terkecil:</p>
+                    <div class="flex flex-wrap justify-center gap-1.5 text-xs font-bold">
+                        <span class="bg-red-100 text-red-700 px-2.5 py-1 rounded-full">1. Asia (44,5 jt km²)</span>
+                        <span class="bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full">2. Afrika (30,3 jt km²)</span>
+                        <span class="bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-full">3. Amerika (42,5 jt km²*)</span>
+                        <span class="bg-cyan-100 text-cyan-800 px-2.5 py-1 rounded-full">4. Antartika (14,2 jt km²)</span>
+                        <span class="bg-blue-100 text-blue-700 px-2.5 py-1 rounded-full">5. Eropa (10,1 jt km²)</span>
+                        <span class="bg-purple-100 text-purple-700 px-2.5 py-1 rounded-full">6. Australia (8,6 jt km²)</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. LAYAR JELAJAH PETA (MATERI INTERAKTIF) -->
+            <section id="explore-screen" class="hidden flex-1 flex flex-col gap-3">
+                <div class="bg-sky-100 border-l-4 border-sky-500 p-3 rounded-r-xl flex flex-wrap items-center justify-between gap-2">
+                    <p class="text-xs sm:text-sm font-bold text-sky-900">
+                        👆 Klik benua pada peta untuk membaca materinya! (<span id="explored-count" class="text-emerald-700">1/6</span> Benua dipelajari)
+                    </p>
+                    <div class="flex gap-1" id="explored-dots">
+                        <!-- Indikator benua yang sudah diklik -->
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 items-center">
+                    <!-- Peta Dunia SVG Interaktif -->
+                    <div class="lg:col-span-7 bg-sky-200/70 rounded-3xl p-3 border-2 border-sky-300 shadow-inner flex flex-col items-center justify-center relative">
+                        <svg id="world-map" viewBox="0 0 800 420" class="w-full h-auto max-h-[340px] drop-shadow-md">
+                            <!-- Garis Khatulistiwa (Equator) -->
+                            <line x1="0" y1="220" x2="800" y2="220" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="6,6" opacity="0.6"/>
+                            <text x="10" y="215" fill="#0369a1" font-size="11" font-weight="bold">Garis Khatulistiwa (0°)</text>
+
+                            <!-- BENUA AMERIKA (Utara & Selatan) -->
+                            <g id="map-amerika" class="continent-path" onclick="selectContinent('amerika')">
+                                <!-- Amerika Utara -->
+                                <path d="M 70,50 L 210,40 L 250,90 L 210,160 L 175,195 L 155,195 L 130,150 L 90,110 Z" fill="#10b981"/>
+                                <!-- Amerika Selatan -->
+                                <path d="M 185,205 L 245,215 L 275,265 L 240,345 L 210,365 L 195,300 L 180,245 Z" fill="#10b981"/>
+                                <text x="135" y="115" fill="white" font-size="14" font-weight="bold" pointer-events="none">AMERIKA</text>
+                            </g>
+
+                            <!-- BENUA EROPA -->
+                            <g id="map-eropa" class="continent-path" onclick="selectContinent('eropa')">
+                                <path d="M 355,65 L 445,55 L 460,125 L 415,140 L 365,135 L 345,105 Z" fill="#3b82f6"/>
+                                <text x="380" y="105" fill="white" font-size="13" font-weight="bold" pointer-events="none">EROPA</text>
+                            </g>
+
+                            <!-- BENUA AFRIKA -->
+                            <g id="map-afrika" class="continent-path" onclick="selectContinent('afrika')">
+                                <path d="M 350,150 L 435,150 L 475,205 L 450,295 L 415,325 L 385,275 L 345,215 Z" fill="#f59e0b"/>
+                                <text x="385" y="225" fill="white" font-size="14" font-weight="bold" pointer-events="none">AFRIKA</text>
+                            </g>
+
+                            <!-- BENUA ASIA -->
+                            <g id="map-asia" class="continent-path" onclick="selectContinent('asia')">
+                                <path d="M 455,55 L 675,55 L 710,115 L 665,195 L 580,210 L 515,190 L 465,140 Z" fill="#ef4444"/>
+                                <!-- Kepulauan Indonesia -->
+                                <circle cx="595" cy="222" r="7" fill="#ef4444"/>
+                                <circle cx="615" cy="225" r="8" fill="#ef4444"/>
+                                <circle cx="635" cy="222" r="6" fill="#ef4444"/>
+                                <text x="560" y="130" fill="white" font-size="16" font-weight="bold" pointer-events="none">ASIA</text>
+                            </g>
+
+                            <!-- BENUA AUSTRALIA -->
+                            <g id="map-australia" class="continent-path" onclick="selectContinent('australia')">
+                                <path d="M 605,265 L 695,260 L 715,315 L 675,345 L 610,330 Z" fill="#8b5cf6"/>
+                                <text x="625" y="305" fill="white" font-size="12" font-weight="bold" pointer-events="none">AUSTRALIA</text>
+                            </g>
+
+                            <!-- BENUA ANTARTIKA -->
+                            <g id="map-antartika" class="continent-path" onclick="selectContinent('antartika')">
+                                <path d="M 140,385 L 680,385 L 650,412 L 170,412 Z" fill="#06b6d4"/>
+                                <text x="370" y="403" fill="white" font-size="13" font-weight="bold" pointer-events="none">ANTARTIKA</text>
+                            </g>
+                        </svg>
+
+                        <!-- Tombol Cepat Navigasi Benua (Untuk Layar HP Kecil) -->
+                        <div class="flex flex-wrap justify-center gap-1.5 mt-3">
+                            <button onclick="selectContinent('asia')" class="px-2.5 py-1 rounded-lg bg-red-500 text-white text-xs font-bold shadow">Asia</button>
+                            <button onclick="selectContinent('afrika')" class="px-2.5 py-1 rounded-lg bg-amber-500 text-white text-xs font-bold shadow">Afrika</button>
+                            <button onclick="selectContinent('amerika')" class="px-2.5 py-1 rounded-lg bg-emerald-500 text-white text-xs font-bold shadow">Amerika</button>
+                            <button onclick="selectContinent('eropa')" class="px-2.5 py-1 rounded-lg bg-blue-500 text-white text-xs font-bold shadow">Eropa</button>
+                            <button onclick="selectContinent('australia')" class="px-2.5 py-1 rounded-lg bg-purple-500 text-white text-xs font-bold shadow">Australia</button>
+                            <button onclick="selectContinent('antartika')" class="px-2.5 py-1 rounded-lg bg-cyan-600 text-white text-xs font-bold shadow">Antartika</button>
+                        </div>
+                    </div>
+
+                    <!-- Kartu Informasi Detail Benua -->
+                    <div id="continent-info-card" class="lg:col-span-5 bg-white border-2 border-slate-200 rounded-3xl p-4 sm:p-5 shadow-lg flex flex-col justify-between h-full">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span id="info-badge" class="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-red-100 text-red-700">Benua Terluas</span>
+                                <span id="info-emoji" class="text-3xl">🐼</span>
+                            </div>
+                            <h3 id="info-title" class="text-2xl sm:text-3xl font-bold text-slate-800 mb-2">Benua Asia</h3>
+                            <p id="info-desc" class="text-slate-600 text-xs sm:text-sm leading-relaxed mb-3">
+                                Klik salah satu benua pada peta untuk mulai menjelajahi karakteristik, luas wilayah, serta kekayaan alamnya!
+                            </p>
+
+                            <!-- Fakta Kunci -->
+                            <div class="space-y-2 text-xs sm:text-sm bg-slate-50 p-3 rounded-2xl border border-slate-100">
+                                <div class="flex items-start gap-2">
+                                    <span class="font-bold text-blue-600 min-w-[85px]">📏 Luas:</span>
+                                    <span id="info-area" class="font-semibold text-slate-700">-</span>
+                                </div>
+                                <div class="flex items-start gap-2">
+                                    <span class="font-bold text-emerald-600 min-w-[85px]">🏔️ Ikon Alam:</span>
+                                    <span id="info-landmark" class="font-semibold text-slate-700">-</span>
+                                </div>
+                                <div class="flex items-start gap-2">
+                                    <span class="font-bold text-amber-600 min-w-[85px]">🐾 Fauna Khas:</span>
+                                    <span id="info-fauna" class="font-semibold text-slate-700">-</span>
+                                </div>
+                                <div class="flex items-start gap-2">
+                                    <span class="font-bold text-purple-600 min-w-[85px]">🏳️ Negara:</span>
+                                    <span id="info-countries" class="font-semibold text-slate-700">-</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button onclick="startMapGameMode()" class="mt-4 w-full btn-game bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 rounded-2xl text-sm sm:text-base flex items-center justify-center gap-2">
+                            <span>Lanjut Misi Cari di Peta!</span>
+                            <span>🎯</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2B. LAYAR MINI-GAME: CARI LOKASI BENUA DI PETA -->
+            <section id="mapgame-screen" class="hidden flex-1 flex flex-col justify-between gap-3">
+                <div class="bg-purple-100 border-2 border-purple-300 rounded-2xl p-3 sm:p-4 flex flex-col sm:flex-row items-center justify-between gap-2 shadow-sm">
+                    <div class="flex items-center gap-3">
+                        <span class="text-3xl bg-white p-2 rounded-xl shadow-sm">🎯</span>
+                        <div>
+                            <span class="text-xs font-extrabold uppercase text-purple-700 tracking-wider">Misi Radar Peta (<span id="mapgame-progress">1/6</span>)</span>
+                            <h3 id="mapgame-target-text" class="text-base sm:text-xl font-bold text-slate-900">
+                                Klik lokasi: <span class="text-purple-700 underline">Benua Afrika</span>!
+                            </h3>
+                        </div>
+                    </div>
+                    <div id="mapgame-feedback-badge" class="hidden px-4 py-1.5 rounded-xl font-bold text-sm">
+                        Tepat Sekali!
+                    </div>
+                </div>
+
+                <!-- Peta Tanpa Label Nama (Untuk Diuji) -->
+                <div class="flex-1 bg-sky-200/80 rounded-3xl p-3 border-2 border-sky-300 shadow-inner flex flex-col items-center justify-center relative">
+                    <svg id="blind-world-map" viewBox="0 0 800 420" class="w-full h-auto max-h-[360px] drop-shadow-md">
+                        <line x1="0" y1="220" x2="800" y2="220" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="6,6" opacity="0.6"/>
+                        <text x="10" y="215" fill="#0369a1" font-size="11" font-weight="bold">Garis Khatulistiwa (0°)</text>
+
+                        <!-- AMERIKA -->
+                        <g class="continent-path" onclick="handleMapGameClick('amerika', this)">
+                            <path d="M 70,50 L 210,40 L 250,90 L 210,160 L 175,195 L 155,195 L 130,150 L 90,110 Z" fill="#10b981"/>
+                            <path d="M 185,205 L 245,215 L 275,265 L 240,345 L 210,365 L 195,300 L 180,245 Z" fill="#10b981"/>
+                            <text x="155" y="115" fill="white" font-size="18" font-weight="bold" pointer-events="none">?</text>
+                        </g>
+
+                        <!-- EROPA -->
+                        <g class="continent-path" onclick="handleMapGameClick('eropa', this)">
+                            <path d="M 355,65 L 445,55 L 460,125 L 415,140 L 365,135 L 345,105 Z" fill="#3b82f6"/>
+                            <text x="395" y="105" fill="white" font-size="18" font-weight="bold" pointer-events="none">?</text>
+                        </g>
+
+                        <!-- AFRIKA -->
+                        <g class="continent-path" onclick="handleMapGameClick('afrika', this)">
+                            <path d="M 350,150 L 435,150 L 475,205 L 450,295 L 415,325 L 385,275 L 345,215 Z" fill="#f59e0b"/>
+                            <text x="405" y="225" fill="white" font-size="18" font-weight="bold" pointer-events="none">?</text>
+                        </g>
+
+                        <!-- ASIA -->
+                        <g class="continent-path" onclick="handleMapGameClick('asia', this)">
+                            <path d="M 455,55 L 675,55 L 710,115 L 665,195 L 580,210 L 515,190 L 465,140 Z" fill="#ef4444"/>
+                            <circle cx="595" cy="222" r="7" fill="#ef4444"/>
+                            <circle cx="615" cy="225" r="8" fill="#ef4444"/>
+                            <circle cx="635" cy="222" r="6" fill="#ef4444"/>
+                            <text x="570" y="130" fill="white" font-size="20" font-weight="bold" pointer-events="none">?</text>
+                        </g>
+
+                        <!-- AUSTRALIA -->
+                        <g class="continent-path" onclick="handleMapGameClick('australia', this)">
+                            <path d="M 605,265 L 695,260 L 715,315 L 675,345 L 610,330 Z" fill="#8b5cf6"/>
+                            <text x="655" y="305" fill="white" font-size="18" font-weight="bold" pointer-events="none">?</text>
+                        </g>
+
+                        <!-- ANTARTIKA -->
+                        <g class="continent-path" onclick="handleMapGameClick('antartika', this)">
+                            <path d="M 140,385 L 680,385 L 650,412 L 170,412 Z" fill="#06b6d4"/>
+                            <text x="405" y="403" fill="white" font-size="15" font-weight="bold" pointer-events="none">?</text>
+                        </g>
+                    </svg>
+                    <p class="text-xs text-sky-900 font-semibold mt-2">💡 Petunjuk: Klik langsung pada bentuk daratan benua bertanda "?" di atas!</p>
+                </div>
+            </section>
+
+            <!-- 3. LAYAR TANTANGAN KUIS -->
+            <section id="quiz-screen" class="hidden flex-1 flex flex-col justify-between max-w-3xl mx-auto w-full py-2">
+                <!-- Progress Bar Soal -->
+                <div>
+                    <div class="flex justify-between items-center text-xs sm:text-sm font-bold text-slate-600 mb-1.5">
+                        <span id="quiz-progress-text">Soal 1 dari 10</span>
+                        <span id="quiz-streak" class="text-orange-500">🔥 Beruntun: 0</span>
+                    </div>
+                    <div class="w-full bg-slate-200 rounded-full h-3 overflow-hidden">
+                        <div id="quiz-progress-bar" class="bg-gradient-to-r from-emerald-400 to-teal-500 h-full transition-all duration-300" style="width: 10%"></div>
+                    </div>
+                </div>
+
+                <!-- Kotak Pertanyaan -->
+                <div class="my-4 bg-sky-50 border-2 border-sky-200 rounded-3xl p-5 sm:p-6 text-center shadow-sm">
+                    <div id="quiz-icon" class="text-4xl sm:text-5xl mb-3">🌍</div>
+                    <span id="quiz-category" class="inline-block bg-sky-200 text-sky-800 text-xs font-bold px-3 py-1 rounded-full mb-2">Karakteristik Benua</span>
+                    <h3 id="quiz-question" class="text-lg sm:text-2xl font-bold text-slate-800 leading-snug">
+                        Memuat pertanyaan...
+                    </h3>
+                </div>
+
+                <!-- Pilihan Jawaban -->
+                <div id="quiz-options" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <!-- Diisi via JavaScript -->
+                </div>
+
+                <!-- Kotak Penjelasan / Umpan Balik Jawaban -->
+                <div id="quiz-feedback" class="hidden mt-4 p-4 rounded-2xl border-2 flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 text-left">
+                        <span id="feedback-emoji" class="text-3xl">🎉</span>
+                        <div>
+                            <h4 id="feedback-title" class="font-bold text-base sm:text-lg">Benar Sekali!</h4>
+                            <p id="feedback-desc" class="text-xs sm:text-sm">Penjelasan singkat jawaban.</p>
+                        </div>
+                    </div>
+                    <button onclick="nextQuestion()" class="btn-game bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-bold text-sm whitespace-nowrap w-full sm:w-auto">
+                        Lanjut ➡️
+                    </button>
+                </div>
+            </section>
+
+            <!-- 4. LAYAR HASIL AKHIR KUIS -->
+            <section id="result-screen" class="hidden flex-1 flex flex-col items-center justify-center text-center py-4">
+                <div id="result-trophy" class="text-7xl mb-2 animate-bounce">🏆</div>
+                <h2 class="text-3xl sm:text-4xl font-bold text-blue-700 mb-1">Petualangan Selesai!</h2>
+                <p id="result-subtitle" class="text-slate-600 font-semibold text-base sm:text-lg mb-5">Hebat! Kamu adalah Ahli Geografi Cilik!</p>
+
+                <div class="bg-gradient-to-b from-amber-50 to-yellow-100 border-2 border-amber-300 rounded-3xl p-5 w-full max-w-md shadow-md mb-5">
+                    <p class="text-xs font-extrabold text-amber-800 uppercase tracking-wider">Nilai Akhir (<span id="result-player-name">Penjelajah</span>)</p>
+                    <div class="text-5xl sm:text-6xl font-extrabold text-amber-600 my-1 font-game" id="final-score">100</div>
+                    <div id="result-grade-badge" class="inline-block bg-emerald-500 text-white text-xs font-bold px-3 py-1 rounded-full mb-2">
+                        Predikat: Sangat Baik (A)
+                    </div>
+                    <div class="flex justify-center gap-4 text-sm font-bold text-slate-700 mt-2 pt-2 border-t border-amber-200">
+                        <span class="text-emerald-600">✅ Benar: <span id="final-correct">0</span></span>
+                        <span class="text-rose-600">❌ Salah: <span id="final-wrong">0</span></span>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap justify-center gap-2.5 w-full max-w-lg">
+                    <button onclick="openCertificateModal()" class="w-full btn-game bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-blue-950 font-extrabold py-3.5 px-5 rounded-2xl text-base flex items-center justify-center gap-2 border-2 border-amber-300">
+                        <span>📜 Lihat & Cetak Sertifikat Penghargaan</span>
+                    </button>
+                    <button onclick="startQuizMode()" class="flex-1 btn-game bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3 px-4 rounded-2xl text-sm sm:text-base">
+                        🔄 Ulangi Kuis
+                    </button>
+                    <button onclick="startExploreMode()" class="flex-1 btn-game bg-sky-500 hover:bg-sky-600 text-white font-bold py-3 px-4 rounded-2xl text-sm sm:text-base">
+                        🗺️ Buka Peta
+                    </button>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- MODAL KONFIRMASI KELUAR KE MENU (Pengganti confirm() bawaan browser) -->
+    <div id="confirm-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl border-4 border-sky-200">
+            <div class="text-5xl mb-3">🤔</div>
+            <h3 class="text-xl font-bold text-slate-800 mb-2">Kembali ke Menu Utama?</h3>
+            <p class="text-sm text-slate-600 mb-5">Progres permainan saat ini akan direset jika kamu kembali ke menu utama.</p>
+            <div class="flex gap-3">
+                <button onclick="closeConfirmModal()" class="flex-1 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 font-bold text-slate-700">Batal</button>
+                <button onclick="executeGoHome()" class="flex-1 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 font-bold text-white btn-game">Ya, Keluar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL SERTIFIKAT PENGHARGAAN SISWA -->
+    <div id="certificate-modal" class="hidden fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 flex flex-col items-center justify-center p-3 sm:p-6 overflow-y-auto">
+        <div class="bg-white w-full max-w-2xl rounded-2xl p-2 sm:p-4 shadow-2xl border-8 border-double border-amber-400 relative">
+            <div class="border-2 border-amber-300 rounded-xl p-5 sm:p-8 text-center bg-gradient-to-b from-amber-50/50 via-white to-sky-50/50">
+                <div class="flex justify-center items-center gap-2 text-3xl sm:text-4xl mb-2">
+                    <span>🌍</span><span>🏆</span><span>🧭</span>
+                </div>
+                <p class="text-xs font-extrabold tracking-widest text-amber-600 uppercase">Sertifikat Kelulusan Misi Geografi</p>
+                <h2 class="font-game text-2xl sm:text-4xl font-bold text-blue-900 mt-1 mb-3">PENJELAJAH DUNIA HEBAT</h2>
+                
+                <p class="text-xs sm:text-sm text-slate-600">Diberikan dengan bangga kepada:</p>
+                <div id="cert-student-name" class="text-2xl sm:text-3xl font-extrabold text-emerald-700 border-b-2 border-dashed border-slate-300 py-2 my-2 max-w-md mx-auto">
+                    Siswa Kelas 6 SD
+                </div>
+
+                <p class="text-xs sm:text-sm text-slate-600 max-w-lg mx-auto leading-relaxed mt-3">
+                    Telah berhasil menyelesaikan tantangan pembelajaran IPS Kelas 6 SD materi <strong>Mengenal Karakteristik 6 Benua di Dunia</strong> dengan perolehan skor akhir:
+                </p>
+
+                <div class="my-4 inline-flex items-center gap-4 bg-amber-100 border border-amber-300 px-6 py-2 rounded-2xl">
+                    <div class="text-left">
+                        <span class="block text-[10px] font-bold uppercase text-amber-800">Skor Akhir</span>
+                        <span id="cert-score" class="text-2xl font-extrabold text-amber-700 font-game">100 Poin</span>
+                    </div>
+                    <div class="h-8 w-px bg-amber-300"></div>
+                    <div class="text-left">
+                        <span class="block text-[10px] font-bold uppercase text-amber-800">Tanggal Selesai</span>
+                        <span id="cert-date" class="text-xs sm:text-sm font-bold text-slate-700">10 Desember 2026</span>
+                    </div>
+                </div>
+
+                <div class="flex justify-between items-end mt-6 pt-4 border-t border-slate-200 text-xs text-slate-500">
+                    <div class="text-left">
+                        <p class="font-bold text-slate-700">Mata Pelajaran IPS</p>
+                        <p>Jenjang SD Kelas VI</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="font-bold text-blue-700">Game Edukasi Petualangan Benua</p>
+                        <p>Terverifikasi Mandiri ⭐</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tombol Aksi Modal Sertifikat -->
+        <div class="flex gap-3 mt-4 no-print">
+            <button onclick="window.print()" class="btn-game bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-5 py-2.5 rounded-xl text-sm flex items-center gap-2">
+                <span>🖨️ Cetak / Simpan PDF</span>
+            </button>
+            <button onclick="closeCertificateModal()" class="btn-game bg-slate-700 hover:bg-slate-800 text-white font-bold px-5 py-2.5 rounded-xl text-sm">
+                ✖️ Tutup
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * DATA MATERI 6 BENUA (Sesuai Kurikulum IPS Kelas 6 SD)
+         */
+        const continentsData = {
+            asia: {
+                name: "Benua Asia",
+                badge: "Benua Terluas & Terpadat",
+                badgeColor: "bg-red-100 text-red-700",
+                emoji: "🐼",
+                desc: "Benua Asia merupakan benua terluas di dunia (sekitar 30% luas daratan bumi) dan memiliki jumlah penduduk terbanyak. Indonesia terletak di kawasan Asia Tenggara.",
+                area: "± 44,58 juta km² (Peringkat 1 Terluas)",
+                landmark: "Pegunungan Himalaya & Gunung Everest (Tertinggi di dunia)",
+                fauna: "Panda, Harimau Benggala, Komodo, Orangutan",
+                countries: "Indonesia, Jepang, Tiongkok, India, Arab Saudi, Korea Selatan"
+            },
+            afrika: {
+                name: "Benua Afrika",
+                badge: "Dijuluki Benua Hitam",
+                badgeColor: "bg-amber-100 text-amber-800",
+                emoji: "🦁",
+                desc: "Afrika adalah benua terluas kedua setelah Asia. Dijuluki 'Benua Hitam' karena mayoritas penduduk aslinya berkulit gelap. Memiliki gurun pasir terluas di dunia.",
+                area: "± 30,37 juta km² (Peringkat 2 Terluas)",
+                landmark: "Gurun Sahara (Terluas) & Sungai Nil (Sungai terpanjang di dunia)",
+                fauna: "Singa, Jerapah, Gajah Afrika, Zebra, Kuda Nil",
+                countries: "Mesir, Afrika Selatan, Nigeria, Kenya, Maroko"
+            },
+            amerika: {
+                name: "Benua Amerika",
+                badge: "Dijuluki Benua Merah",
+                badgeColor: "bg-emerald-100 text-emerald-700",
+                emoji: "🗽",
+                desc: "Benua Amerika membentang dari kutub utara hingga mendekati kutub selatan, sehingga memiliki semua jenis iklim. Dijuluki 'Benua Merah' karena suku asli Indian suka melumuri kulit dengan cat merah.",
+                area: "± 42,55 juta km² (Gabungan Utara & Selatan)",
+                landmark: "Hutan Hujan Amazon, Sungai Amazon, Pegunungan Andes",
+                fauna: "Burung Toucan, Llama, Jaguar, Elang Botak",
+                countries: "Amerika Serikat, Kanada, Brasil, Argentina, Meksiko"
+            },
+            eropa: {
+                name: "Benua Eropa",
+                badge: "Dijuluki Benua Biru",
+                badgeColor: "bg-blue-100 text-blue-700",
+                emoji: "🏰",
+                desc: "Benua Eropa menyatu daratannya dengan Benua Asia (disebut Eurasia) dan dipisahkan oleh Pegunungan Ural. Dijuluki 'Benua Biru' karena mayoritas penduduknya bermata biru dan banyak kerajaan kuno.",
+                area: "± 10,18 juta km² (Peringkat 5)",
+                landmark: "Pegunungan Alpen, Menara Eiffel, Sungai Danube",
+                fauna: "Rusa Kutub, Beruang Cokelat, Serigala Eropa",
+                countries: "Inggris, Prancis, Jerman, Belanda, Italia, Spanyol"
+            },
+            australia: {
+                name: "Benua Australia",
+                badge: "Benua Terkecil & Negara Benua",
+                badgeColor: "bg-purple-100 text-purple-700",
+                emoji: "🦘",
+                desc: "Australia adalah benua terkecil di dunia dan menjadi satu-satunya benua yang hanya ditempati oleh satu negara saja (Persemakmuran Australia). Terletak di sebelah selatan Indonesia.",
+                area: "± 8,6 juta km² (Peringkat 6 / Terkecil)",
+                landmark: "Great Barrier Reef (Terumbu karang terbesar) & Batu Uluru",
+                fauna: "Kanguru, Koala, Platipus, Burung Emu (Hewan berkantung)",
+                countries: "Hanya 1 negara: Australia (Ibu kota: Canberra)"
+            },
+            antartika: {
+                name: "Benua Antartika",
+                badge: "Benua Es Tanpa Penduduk Tetap",
+                badgeColor: "bg-cyan-100 text-cyan-800",
+                emoji: "🐧",
+                desc: "Benua Antartika terletak di Kutub Selatan bumi dan hampir seluruh permukaannya tertutup lapisan es tebal sepanjang tahun. Tidak ada negara maupun penduduk tetap, hanya peneliti ilmiah.",
+                area: "± 14,2 juta km² (Peringkat 4)",
+                landmark: "Lapisan Es Kutub Selatan & Pegunungan Transantartika",
+                fauna: "Penguin Kaisar, Anjing Laut Weddell, Paus Biru",
+                countries: "Tidak ada negara (Dilindungi perjanjian perdamaian ilmiah)"
+            }
+        };
+
+        /**
+         * BANK SOAL KUIS IPS KELAS 6 SD (10 Soal Variatif)
+         */
+        const quizQuestions = [
+            {
+                category: "Luas & Letak Benua",
+                icon: "🌏",
+                question: "Benua manakah yang merupakan benua terluas dan memiliki penduduk terbanyak di dunia?",
+                options: ["Benua Afrika", "Benua Asia", "Benua Amerika", "Benua Eropa"],
+                answer: 1,
+                explanation: "Benua Asia adalah benua terluas (± 44,58 juta km²) sekaligus tempat tinggal lebih dari separuh penduduk dunia."
+            },
+            {
+                category: "Julukan Benua",
+                icon: "👁️",
+                question: "Benua Eropa sering dijuluki sebagai 'Benua Biru'. Apa alasan utama julukan tersebut?",
+                options: [
+                    "Karena seluruh wilayahnya tertutup lautan biru",
+                    "Karena mayoritas penduduk aslinya memiliki bola mata berwarna biru",
+                    "Karena langit di Eropa selalu berwarna biru cerah",
+                    "Karena semua bendera negaranya berwarna biru"
+                ],
+                answer: 1,
+                explanation: "Eropa dijuluki Benua Biru karena mayoritas penduduknya bermata biru serta sejak dahulu banyak berdiri kerajaan ('darah biru')."
+            },
+            {
+                category: "Kenampakan Alam",
+                icon: "🏜️",
+                question: "Gurun Sahara yang merupakan gurun terluas di dunia dan Sungai Nil yang terpanjang berada di benua...",
+                options: ["Benua Australia", "Benua Asia", "Benua Afrika", "Benua Amerika"],
+                answer: 2,
+                explanation: "Gurun Sahara dan Sungai Nil merupakan kenampakan alam ikonik yang terletak di Benua Afrika."
+            },
+            {
+                category: "Karakteristik Khusus",
+                icon: "🦘",
+                question: "Satu-satunya benua di dunia yang wilayahnya hanya terdiri dari satu negara saja adalah...",
+                options: ["Benua Antartika", "Benua Eropa", "Benua Australia", "Benua Afrika"],
+                answer: 2,
+                explanation: "Benua Australia adalah benua terkecil sekaligus satu-satunya 'negara benua' yang terletak di sebelah selatan Indonesia."
+            },
+            {
+                category: "Kondisi Geografis",
+                icon: "🐧",
+                question: "Mengapa Benua Antartika tidak memiliki penduduk tetap dan tidak ada negara di dalamnya?",
+                options: [
+                    "Karena wilayahnya terlalu kecil untuk ditinggali",
+                    "Karena seluruh permukaannya tertutup es tebal dengan suhu sangat ekstrem",
+                    "Karena sering terjadi gunung meletus setiap hari",
+                    "Karena dipenuhi hutan hujan yang sangat lebat"
+                ],
+                answer: 1,
+                explanation: "Antartika berada di Kutub Selatan dengan suhu sangat dingin ekstrem dan tertutup es, sehingga hanya dikunjungi para ilmuwan untuk penelitian."
+            },
+            {
+                category: "Julukan Benua",
+                icon: "🪶",
+                question: "Benua Amerika mendapat julukan sebagai 'Benua Merah' karena...",
+                options: [
+                    "Tanah di benua tersebut berwarna merah bata",
+                    "Suku asli Indian suka melumuri kulitnya dengan cat berwarna merah",
+                    "Banyak terdapat gunung berapi yang mengeluarkan lava merah",
+                    "Daun-daun pohon di sana selalu berwarna merah"
+                ],
+                answer: 1,
+                explanation: "Suku asli Benua Amerika (Suku Indian) memiliki tradisi melumuri kulit mereka dengan cat berwarna merah."
+            },
+            {
+                category: "Batas Wilayah",
+                icon: "🏔️",
+                question: "Pegunungan yang menjadi batas pemisah daratan antara Benua Asia dan Benua Eropa adalah...",
+                options: ["Pegunungan Himalaya", "Pegunungan Andes", "Pegunungan Ural", "Pegunungan Alpen"],
+                answer: 2,
+                explanation: "Daratan Asia dan Eropa menyatu (Eurasia) dan dipisahkan secara geografis oleh Pegunungan Ural di Rusia."
+            },
+            {
+                category: "Fauna Khas Benua",
+                icon: "🐨",
+                question: "Hewan berkantung (marsupial) seperti kanguru dan koala merupakan fauna endemik khas dari benua...",
+                options: ["Benua Australia", "Benua Asia", "Benua Afrika", "Benua Eropa"],
+                answer: 0,
+                explanation: "Kanguru, koala, dan platipus adalah hewan khas yang hidup alami di Benua Australia."
+            },
+            {
+                category: "Posisi Indonesia",
+                icon: "🇮🇩",
+                question: "Secara geografis, negara kita Indonesia terletak di Benua Asia bagian...",
+                options: ["Asia Timur", "Asia Selatan", "Asia Tenggara", "Asia Barat"],
+                answer: 2,
+                explanation: "Indonesia terletak di kawasan Asia Tenggara, diapit oleh Benua Asia dan Benua Australia."
+            },
+            {
+                category: "Kenampakan Alam",
+                icon: "🌿",
+                question: "Hutan hujan tropis terluas di dunia (Hutan Amazon) yang dijuluki 'Paru-Paru Dunia' terletak di...",
+                options: ["Afrika Tengah", "Amerika Selatan", "Asia Selatan", "Eropa Timur"],
+                answer: 1,
+                explanation: "Hutan dan Sungai Amazon berada di kawasan Amerika Selatan (terutama di negara Brasil)."
+            }
+        ];
+
+        // State Game
+        let playerName = "Penjelajah Cilik";
+        let soundEnabled = true;
+        let currentScreen = 'menu-screen';
+        let exploredContinents = new Set();
+
+        // State Mini-Game Peta
+        let mapGameTargets = [];
+        let mapGameIndex = 0;
+        let mapGameLocked = false;
+
+        // State Kuis
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let correctCount = 0;
+        let wrongCount = 0;
+        let streak = 0;
+        let shuffledQuestions = [];
+        let canAnswer = true;
+
+        function savePlayerName(val) {
+            const trimmed = val.trim();
+            playerName = trimmed.length > 0 ? trimmed : "Penjelajah Cilik";
+            document.getElementById('player-name-display').textContent = playerName;
+        }
+
+        /**
+         * SISTEM AUDIO SEDERHANA DENGAN TONE.JS (Tanpa URL Eksternal)
+         */
+        function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                const synth = new Tone.Synth().toDestination();
+                if (type === 'click') {
+                    synth.triggerAttackRelease("C5", "16n");
+                } else if (type === 'correct') {
+                    synth.triggerAttackRelease("E5", "16n");
+                    setTimeout(() => synth.triggerAttackRelease("G5", "16n"), 100);
+                    setTimeout(() => synth.triggerAttackRelease("C6", "8n"), 200);
+                } else if (type === 'wrong') {
+                    synth.triggerAttackRelease("E3", "8n");
+                    setTimeout(() => synth.triggerAttackRelease("C3", "4n"), 150);
+                } else if (type === 'win') {
+                    const notes = ["C5", "E5", "G5", "C6"];
+                    notes.forEach((note, idx) => {
+                        setTimeout(() => synth.triggerAttackRelease(note, "8n"), idx * 120);
+                    });
+                }
+            } catch (e) {
+                console.log("Audio belum aktif:", e);
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('btn-sound');
+            btn.textContent = soundEnabled ? '🔊' : '🔇';
+            if (soundEnabled) playSound('click');
+        }
+
+        /**
+         * NAVIGASI ANTAR LAYAR & KONFIRMASI AMAN
+         */
+        function confirmGoHome() {
+            playSound('click');
+            if (currentScreen === 'quiz-screen' || currentScreen === 'mapgame-screen') {
+                document.getElementById('confirm-modal').classList.remove('hidden');
+            } else {
+                showScreen('menu-screen');
+            }
+        }
+
+        function closeConfirmModal() {
+            playSound('click');
+            document.getElementById('confirm-modal').classList.add('hidden');
+        }
+
+        function executeGoHome() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+            showScreen('menu-screen');
+        }
+
+        function showScreen(screenId) {
+            playSound('click');
+            currentScreen = screenId;
+            const screens = ['menu-screen', 'explore-screen', 'mapgame-screen', 'quiz-screen', 'result-screen'];
+            screens.forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(screenId).classList.remove('hidden');
+
+            // Atur visibilitas tombol Home, Nama Siswa & Skor
+            const btnHome = document.getElementById('btn-home');
+            const scoreBadge = document.getElementById('score-badge');
+            const playerBadge = document.getElementById('player-badge');
+
+            if (screenId === 'menu-screen') {
+                btnHome.classList.add('hidden');
+                scoreBadge.classList.add('hidden');
+                playerBadge.classList.add('hidden');
+            } else {
+                btnHome.classList.remove('hidden');
+                playerBadge.classList.remove('hidden');
+                if (screenId === 'quiz-screen' || screenId === 'mapgame-screen') {
+                    scoreBadge.classList.remove('hidden');
+                } else {
+                    scoreBadge.classList.add('hidden');
+                }
+            }
+        }
+
+        /**
+         * MODE 1: JELAJAH PETA DUNIA
+         */
+        function startExploreMode() {
+            showScreen('explore-screen');
+            selectContinent('asia');
+        }
+
+        function selectContinent(key) {
+            playSound('click');
+            const data = continentsData[key];
+            if (!data) return;
+
+            exploredContinents.add(key);
+            document.getElementById('explored-count').textContent = `${exploredContinents.size}/6`;
+
+            // Highlight pada SVG Peta
+            document.querySelectorAll('#world-map .continent-path').forEach(el => {
+                el.classList.remove('continent-active');
+            });
+            const activeMapEl = document.getElementById(`map-${key}`);
+            if (activeMapEl) {
+                activeMapEl.classList.add('continent-active');
+            }
+
+            // Update isi kartu informasi
+            const badgeEl = document.getElementById('info-badge');
+            badgeEl.textContent = data.badge;
+            badgeEl.className = `px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider ${data.badgeColor}`;
+
+            document.getElementById('info-emoji').textContent = data.emoji;
+            document.getElementById('info-title').textContent = data.name;
+            document.getElementById('info-desc').textContent = data.desc;
+            document.getElementById('info-area').textContent = data.area;
+            document.getElementById('info-landmark').textContent = data.landmark;
+            document.getElementById('info-fauna').textContent = data.fauna;
+            document.getElementById('info-countries').textContent = data.countries;
+        }
+
+        /**
+         * MODE 2: MINI-GAME CARI LOKASI BENUA DI PETA
+         */
+        function startMapGameMode() {
+            score = 0;
+            updateScoreUI();
+            mapGameTargets = Object.keys(continentsData).sort(() => Math.random() - 0.5);
+            mapGameIndex = 0;
+            mapGameLocked = false;
+
+            // Reset tampilan peta buta
+            document.querySelectorAll('#blind-world-map .continent-path').forEach(g => {
+                g.classList.remove('continent-active');
+                const txt = g.querySelector('text');
+                if (txt) txt.textContent = '?';
+            });
+
+            showScreen('mapgame-screen');
+            updateMapGamePrompt();
+        }
+
+        function updateMapGamePrompt() {
+            const targetKey = mapGameTargets[mapGameIndex];
+            const targetData = continentsData[targetKey];
+            document.getElementById('mapgame-progress').textContent = `${mapGameIndex + 1}/6`;
+            document.getElementById('mapgame-target-text').innerHTML = `Klik lokasi: <span class="text-purple-700 underline">${targetData.name}</span> (${targetData.emoji})!`;
+            document.getElementById('mapgame-feedback-badge').classList.add('hidden');
+        }
+
+        function handleMapGameClick(clickedKey, elementGroup) {
+            if (mapGameLocked) return;
+            const targetKey = mapGameTargets[mapGameIndex];
+            const badge = document.getElementById('mapgame-feedback-badge');
+            badge.classList.remove('hidden', 'bg-emerald-500', 'bg-rose-500', 'text-white');
+
+            if (clickedKey === targetKey) {
+                mapGameLocked = true;
+                playSound('correct');
+                score += 15;
+                updateScoreUI();
+
+                // Tampilkan nama benua di peta sebagai tanda berhasil ditemukan
+                elementGroup.classList.add('continent-active');
+                const txt = elementGroup.querySelector('text');
+                if (txt) {
+                    txt.textContent = continentsData[clickedKey].name.replace('Benua ', '').toUpperCase();
+                    txt.setAttribute('font-size', '12');
+                }
+
+                badge.classList.add('bg-emerald-500', 'text-white');
+                badge.textContent = `🎉 Benar! +15 Poin`;
+
+                setTimeout(() => {
+                    mapGameIndex++;
+                    if (mapGameIndex < mapGameTargets.length) {
+                        mapGameLocked = false;
+                        updateMapGamePrompt();
+                    } else {
+                        playSound('win');
+                        triggerConfetti();
+                        // Lanjut ke kuis atau tampilkan pesan selesai
+                        badge.textContent = "🏆 Semua Benua Ditemukan! Melanjutkan ke Kuis...";
+                        setTimeout(() => startQuizMode(), 1500);
+                    }
+                }, 1100);
+            } else {
+                playSound('wrong');
+                score = Math.max(0, score - 5);
+                updateScoreUI();
+                badge.classList.add('bg-rose-500', 'text-white');
+                badge.textContent = `❌ Itu ${continentsData[clickedKey].name}! Coba lagi (-5)`;
+            }
+        }
+
+        /**
+         * MODE 3: TANTANGAN KUIS
+         */
+        function startQuizMode() {
+            // Reset skor & acak urutan soal
+            score = 0;
+            correctCount = 0;
+            wrongCount = 0;
+            streak = 0;
+            currentQuestionIndex = 0;
+            shuffledQuestions = [...quizQuestions].sort(() => Math.random() - 0.5);
+
+            updateScoreUI();
+            showScreen('quiz-screen');
+            renderQuestion();
+        }
+
+        function updateScoreUI() {
+            document.getElementById('score-display').textContent = score;
+            document.getElementById('quiz-streak').textContent = `🔥 Beruntun: ${streak}`;
+        }
+
+        function renderQuestion() {
+            canAnswer = true;
+            const q = shuffledQuestions[currentQuestionIndex];
+            const total = shuffledQuestions.length;
+
+            // Update Progress Bar
+            document.getElementById('quiz-progress-text').textContent = `Soal ${currentQuestionIndex + 1} dari ${total}`;
+            const progressPercent = ((currentQuestionIndex) / total) * 100;
+            document.getElementById('quiz-progress-bar').style.width = `${progressPercent}%`;
+
+            // Tampilkan teks pertanyaan
+            document.getElementById('quiz-icon').textContent = q.icon;
+            document.getElementById('quiz-category').textContent = q.category;
+            document.getElementById('quiz-question').textContent = q.question;
+
+            // Sembunyikan feedback sebelumnya
+            document.getElementById('quiz-feedback').classList.add('hidden');
+
+            // Render tombol opsi jawaban
+            const optionsContainer = document.getElementById('quiz-options');
+            optionsContainer.innerHTML = '';
+
+            const letters = ['A', 'B', 'C', 'D'];
+            q.options.forEach((optionText, index) => {
+                const btn = document.createElement('button');
+                btn.className = "option-btn btn-game bg-white hover:bg-sky-50 border-2 border-slate-200 hover:border-sky-400 text-left p-4 rounded-2xl font-bold text-slate-700 text-sm sm:text-base flex items-center gap-3 transition";
+                btn.innerHTML = `
+                    <span class="w-8 h-8 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center font-extrabold shrink-0">${letters[index]}</span>
+                    <span>${optionText}</span>
+                `;
+                btn.onclick = () => checkAnswer(index, btn);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selectedIndex, selectedBtn) {
+            if (!canAnswer) return;
+            canAnswer = false;
+
+            const q = shuffledQuestions[currentQuestionIndex];
+            const isCorrect = selectedIndex === q.answer;
+            const allButtons = document.querySelectorAll('.option-btn');
+
+            // Nonaktifkan semua tombol dan beri warna indikasi
+            allButtons.forEach((btn, idx) => {
+                btn.disabled = true;
+                if (idx === q.answer) {
+                    btn.classList.remove('bg-white', 'border-slate-200');
+                    btn.classList.add('bg-emerald-500', 'border-emerald-600', 'text-white');
+                    btn.querySelector('span').classList.replace('bg-sky-100', 'bg-emerald-700');
+                    btn.querySelector('span').classList.replace('text-sky-700', 'text-white');
+                } else if (idx === selectedIndex && !isCorrect) {
+                    btn.classList.remove('bg-white', 'border-slate-200');
+                    btn.classList.add('bg-rose-500', 'border-rose-600', 'text-white');
+                    btn.querySelector('span').classList.replace('bg-sky-100', 'bg-rose-700');
+                    btn.querySelector('span').classList.replace('text-sky-700', 'text-white');
+                } else {
+                    btn.classList.add('opacity-50');
+                }
+            });
+
+            // Kotak Umpan Balik
+            const feedbackBox = document.getElementById('quiz-feedback');
+            const feedbackEmoji = document.getElementById('feedback-emoji');
+            const feedbackTitle = document.getElementById('feedback-title');
+            const feedbackDesc = document.getElementById('feedback-desc');
+
+            feedbackBox.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-300', 'text-emerald-900', 'bg-rose-50', 'border-rose-300', 'text-rose-900');
+
+            if (isCorrect) {
+                playSound('correct');
+                streak++;
+                const bonus = streak >= 3 ? 5 : 0; // Bonus jika benar 3x berturut-turut
+                score += (10 + bonus);
+                correctCount++;
+
+                feedbackBox.classList.add('bg-emerald-50', 'border-emerald-300', 'text-emerald-900');
+                feedbackEmoji.textContent = streak >= 3 ? '🔥' : '🎉';
+                feedbackTitle.textContent = streak >= 3 ? `Luar Biasa! (+${10 + bonus} Poin Beruntun)` : 'Jawabanmu Benar! (+10 Poin)';
+            } else {
+                playSound('wrong');
+                streak = 0;
+                wrongCount++;
+
+                feedbackBox.classList.add('bg-rose-50', 'border-rose-300', 'text-rose-900');
+                feedbackEmoji.textContent = '💡';
+                feedbackTitle.textContent = 'Kurang Tepat, Tetap Semangat!';
+            }
+
+            feedbackDesc.textContent = q.explanation;
+            updateScoreUI();
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < shuffledQuestions.length) {
+                renderQuestion();
+            } else {
+                showResultScreen();
+            }
+        }
+
+        function showResultScreen() {
+            playSound('win');
+            showScreen('result-screen');
+
+            document.getElementById('result-player-name').textContent = playerName;
+            document.getElementById('final-score').textContent = score;
+            document.getElementById('final-correct').textContent = correctCount;
+            document.getElementById('final-wrong').textContent = wrongCount;
+
+            const trophy = document.getElementById('result-trophy');
+            const subtitle = document.getElementById('result-subtitle');
+            const gradeBadge = document.getElementById('result-grade-badge');
+
+            if (correctCount >= 8) {
+                trophy.textContent = '🏆';
+                subtitle.textContent = `Luar Biasa, ${playerName}! Kamu layak menjadi Duta Geografi Dunia!`;
+                gradeBadge.textContent = 'Predikat: Istimewa (A)';
+                gradeBadge.className = 'inline-block bg-emerald-500 text-white text-xs font-bold px-3 py-1 rounded-full mb-2';
+                triggerConfetti();
+            } else if (correctCount >= 5) {
+                trophy.textContent = '🥈';
+                subtitle.textContent = `Bagus Sekali, ${playerName}! Pengetahuanmu tentang benua sudah hebat!`;
+                gradeBadge.textContent = 'Predikat: Baik (B)';
+                gradeBadge.className = 'inline-block bg-sky-500 text-white text-xs font-bold px-3 py-1 rounded-full mb-2';
+                triggerConfetti();
+            } else {
+                trophy.textContent = '🧭';
+                subtitle.textContent = `Tetap semangat, ${playerName}! Ayo buka Peta Dunia lagi dan pelajari materinya!`;
+                gradeBadge.textContent = 'Predikat: Perlu Latihan (C)';
+                gradeBadge.className = 'inline-block bg-amber-500 text-white text-xs font-bold px-3 py-1 rounded-full mb-2';
+            }
+        }
+
+        function triggerConfetti() {
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 90,
+                    spread: 70,
+                    origin: { y: 0.6 }
+                });
+            }
+        }
+
+        /**
+         * SERTIFIKAT PENGHARGAAN
+         */
+        function openCertificateModal() {
+            playSound('win');
+            document.getElementById('cert-student-name').textContent = playerName;
+            document.getElementById('cert-score').textContent = `${score} Poin (${correctCount}/10 Benar)`;
+            
+            const options = { day: 'numeric', month: 'long', year: 'numeric' };
+            document.getElementById('cert-date').textContent = new Date().toLocaleDateString('id-ID', options);
+            
+            document.getElementById('certificate-modal').classList.remove('hidden');
+            triggerConfetti();
+        }
+
+        function closeCertificateModal() {
+            playSound('click');
+            document.getElementById('certificate-modal').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
